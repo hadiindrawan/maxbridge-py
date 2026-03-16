@@ -1,44 +1,70 @@
 """Configuration management for maxtest-bridge."""
 
 import os
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
-from pydantic import BaseModel, Field, ValidationError, ConfigDict
+
 from .exceptions import ConfigurationError
 
-# Try to load dotenv if available
+# Try to load dotenv if available (only if env vars not already set)
 try:
     from dotenv import load_dotenv
-    # Load .env file from current directory or parent directories
-    dotenv_path = Path.cwd() / ".env"
-    if dotenv_path.exists():
-        load_dotenv(dotenv_path)
+    # Only load .env if MAXTEST_BASE_URL is not already set
+    if not os.getenv("MAXTEST_BASE_URL"):
+        dotenv_path = Path.cwd() / ".env"
+        if dotenv_path.exists():
+            load_dotenv(dotenv_path)
+            print(f"[maxtest-bridge] Loaded .env from {dotenv_path}")
+        else:
+            print(f"[maxtest-bridge] No .env file found at {dotenv_path}")
     else:
-        # Try to find .env in parent directories (useful for nested test directories)
-        load_dotenv(dotenv_path=dotenv_path, override=False)
+        print(f"[maxtest-bridge] Using MAXTEST_BASE_URL from environment: {os.getenv('MAXTEST_BASE_URL')}")
 except ImportError:
     # python-dotenv not installed, skip
+    print("[maxtest-bridge] python-dotenv not installed, skipping .env loading")
     pass
 
 
-class MaxtestConfig(BaseModel):
+@dataclass
+class MaxtestConfig:
     """Configuration model for Maxtest bridge."""
     
-    model_config = ConfigDict(validate_assignment=True)
+    base_url: str = field(metadata={"description": "Base URL of Maxtest API"})
+    api_key: str = field(metadata={"description": "API key for authentication"})
+    project_id: Optional[str] = field(default=None, metadata={"description": "Project ID"})
+    launch_name: Optional[str] = field(default=None, metadata={"description": "Name of the test launch"})
+    launch_description: Optional[str] = field(default=None, metadata={"description": "Description for the test launch"})
+    environment: Optional[str] = field(default=None, metadata={"description": "Test environment (e.g., staging, production)"})
+    version: Optional[str] = field(default=None, metadata={"description": "Application version being tested"})
+    test_plan_id: Optional[str] = field(default=None, metadata={"description": "Test plan ID to associate with"})
+    fail_on_upload_error: bool = field(default=False, metadata={"description": "Whether to fail the pipeline if upload fails"})
+    timeout: int = field(default=60, metadata={"description": "Request timeout in seconds"})
     
-    base_url: str = Field(..., description="Base URL of Maxtest API")
-    api_key: str = Field(..., description="API key for authentication")
-    project_id: Optional[str] = Field(None, description="Project ID")
-    launch_name: Optional[str] = Field(None, description="Name of the test launch")
-    launch_description: Optional[str] = Field(None, description="Description for the test launch")
-    environment: Optional[str] = Field(None, description="Test environment (e.g., staging, production)")
-    version: Optional[str] = Field(None, description="Application version being tested")
-    test_plan_id: Optional[str] = Field(None, description="Test plan ID to associate with")
-    fail_on_upload_error: bool = Field(
-        default=False,
-        description="Whether to fail the pipeline if upload fails"
-    )
-    timeout: int = Field(default=60, description="Request timeout in seconds")
+    def __post_init__(self):
+        """Validate configuration after initialization."""
+        errors = []
+        
+        if not self.base_url:
+            errors.append("base_url: field required")
+        if not self.api_key:
+            errors.append("api_key: field required")
+        if self.timeout < 1:
+            errors.append("timeout: must be positive")
+            
+        if errors:
+            raise ConfigurationError(
+                f"Configuration validation failed: {'; '.join(errors)}\n"
+                "Please provide base_url and api_key via arguments or environment variables:\n"
+                "  MAXTEST_BASE_URL - Base URL of Maxtest API\n"
+                "  MAXTEST_API_KEY - API key for authentication\n"
+                "  MAXTEST_PROJECT_ID - (Optional) Project ID\n"
+                "  MAXTEST_LAUNCH_NAME - (Optional) Test launch name\n"
+                "  MAXTEST_LAUNCH_DESCRIPTION - (Optional) Test launch description\n"
+                "  MAXTEST_ENVIRONMENT - (Optional) Test environment\n"
+                "  MAXTEST_VERSION - (Optional) Application version\n"
+                "  MAXTEST_TEST_PLAN_ID - (Optional) Test plan ID"
+            )
 
 
 def load_config(
@@ -88,19 +114,4 @@ def load_config(
         "timeout": timeout,
     }
     
-    try:
-        config = MaxtestConfig(**config_data)
-        return config
-    except ValidationError as e:
-        raise ConfigurationError(
-            f"Configuration validation failed: {e}\n"
-            "Please provide base_url and api_key via arguments or environment variables:\n"
-            "  MAXTEST_BASE_URL - Base URL of Maxtest API\n"
-            "  MAXTEST_API_KEY - API key for authentication\n"
-            "  MAXTEST_PROJECT_ID - (Optional) Project ID\n"
-            "  MAXTEST_LAUNCH_NAME - (Optional) Test launch name\n"
-            "  MAXTEST_LAUNCH_DESCRIPTION - (Optional) Test launch description\n"
-            "  MAXTEST_ENVIRONMENT - (Optional) Test environment\n"
-            "  MAXTEST_VERSION - (Optional) Application version\n"
-            "  MAXTEST_TEST_PLAN_ID - (Optional) Test plan ID"
-        ) from e
+    return MaxtestConfig(**config_data)
