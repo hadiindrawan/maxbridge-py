@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maxtest-bridge"
+version = "0.1.0"
+description = "Bridge package to integrate test results with Maxtest test management system"
+readme = "README.md"
+authors = [
+    {name = "Maxtest Team", email = "support@maxtest.id"}
+]
+license = "MIT"
+requires-python = ">=3.8"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Testing",
+]
+keywords = ["testing", "test-management", "allure", "playwright", "pytest"]
+
+dependencies = [
+    "requests>=2.28.0",
+    "pydantic>=2.0.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+    "black>=23.0.0",
+    "flake8>=6.0.0",
+    "mypy>=1.0.0",
+]
+
+[project.scripts]
+max-upload = "maxtest_bridge.main:main"
+
+[project.entry-points.pytest11]
+maxtest_bridge = "maxtest_bridge.pytest_plugin"
+
+[project.urls]
+Homepage = "https://github.com/hadiindrawan/maxbridge-py"
+Documentation = "https://github.com/hadiindrawan/maxbridge-py"
+Repository = "https://github.com/hadiindrawan/maxbridge-py"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["max_bridge*"]
+
+[tool.black]
+line-length = 100
+target-version = ['py38']
+
+[tool.mypy]
+python_version = "3.8"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --cov=max_bridge --cov-report=term-missing"

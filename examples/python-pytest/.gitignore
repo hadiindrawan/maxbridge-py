@@ -1,0 +1,21 @@
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Testing
+allure-results/
+.pytest_cache/
+htmlcov/
+.coverage
+.tox/
+
+# Virtual environments
+venv/
+env/
+ENV/

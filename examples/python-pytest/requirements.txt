@@ -1,0 +1,15 @@
+# Core testing dependencies
+pytest>=7.0.0
+allure-pytest>=2.13.0
+
+# For API testing examples
+requests>=2.28.0
+
+# For image attachment examples
+Pillow>=10.0.0
+
+# For .env file support
+python-dotenv>=1.0.0
+
+# Maxtest bridge integration (install from parent directory)
+# Install with: pip install -e ../../python
